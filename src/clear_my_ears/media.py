@@ -84,7 +84,7 @@ def run(
         names = [c.name for c in layout.channels]
         engine = Engine(len(names), names, **engine_options)
 
-        copies = {v.index: out.add_stream_from_template(v) for v in inp.streams.video}
+        copies = {v.index: out.add_stream_from_template(v, opaque=True) for v in inp.streams.video}
         a_out = out.add_stream(audio_codec, rate=RATE, layout=layout.name)
         if (bit_rate := _bit_rate(audio_codec, len(names))) is not None:
             a_out.codec_context.bit_rate = bit_rate

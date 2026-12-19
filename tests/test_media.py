@@ -157,3 +157,18 @@ def test_pipe_in_pipe_out(clip, tmp_path):
     assert len(video_packets(out)) == len(video_packets(clip))
     result, _ = audio_timeline(out)
     assert len(result) > 9.9 * RATE
+
+
+def test_video_without_a_matching_encoder_is_still_copied(tmp_path):
+    """AV1 is decoded by libdav1d, a name no encoder has; copying must not need one."""
+    src, out = tmp_path / "in.mkv", tmp_path / "out.mkv"
+    made = subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=2"]
+        + ["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2"]
+        + ["-c:v", "libsvtav1", "-preset", "12", "-c:a", "flac", str(src)]
+    )
+    if made.returncode:
+        pytest.skip("ffmpeg cannot encode AV1")
+    media.run(str(src), str(out))
+    assert len(video_packets(src)) == 60
+    assert video_packets(out) == video_packets(src)
