@@ -12,7 +12,7 @@ from . import model
 
 
 class Switch:
-    """On/off state, flipped by SIGUSR1 (e.g. `pkill -USR1 -f clear-my-ears`)."""
+    """On/off state, flipped by SIGUSR1 (e.g. `pkill -USR1 -x clear-my-ears`)."""
 
     def __init__(self, on: bool):
         self.on = on

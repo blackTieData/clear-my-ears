@@ -62,7 +62,7 @@ ffmpeg -f v4l2 -input_format mjpeg -i /dev/video0 -f alsa -i hw:1 \
 
 ## Controls
 
-- On/off while running: `pkill -USR1 -f clear-my-ears` (wire this to a button).
+- On/off while running: `pkill -USR1 -x clear-my-ears` (wire this to a button).
   `--off` starts switched off.
 - What off means: with `stream`, untouched sound at the same delay, so sync never
   shifts. With `live`, a low-delay passthrough: samples are copied unchanged and
@@ -78,6 +78,107 @@ engine uses about 9% of one core per stereo or 5.1 feed, so an Intel N100-class
 mini PC has ample headroom. It has not been timed on a Raspberry Pi yet. For
 hookup 2 add a USB audio interface with the inputs and outputs your TV and
 speakers use (optical or analogue).
+
+## Hardware tests
+
+Run these in order; each one needs more equipment than the last. All of them can be
+run over SSH. Write results down as you go (date, device, pass/fail, notes).
+
+| # | Test | Extra equipment | Result |
+|---|---|---|---|
+| 1 | Mini PC plays the game itself | none | not run |
+| 2 | Optical in and out, sound card alone | USB sound card with optical in/out | not run |
+| 3 | Live audio loop from the TV | same as 2 | not run |
+| 4 | Repeat on a Raspberry Pi 5 | Pi 5, power supply, cooler, SD card | not run |
+
+### Test 1: mini PC plays the game
+
+The mini PC is the source, so there is nothing to capture. Use a recorded game or a
+stream URL that plays without copy protection; `game.mkv` below stands for either.
+
+**Connect.** Either works:
+
+- Mini PC HDMI to a spare TV input, with the soundbar connected to the TV as usual.
+  Start here: it does not depend on which ports the soundbar has.
+- Mini PC HDMI to the soundbar's **HDMI IN**. A port marked ARC, eARC, "TV" or
+  "HDMI OUT" takes sound from a TV and will not accept the mini PC.
+
+**Prepare.** `sudo apt install mpv alsa-utils`. Showing video without a desktop needs
+the desktop stopped and your user in the `video` and `audio` groups:
+
+```sh
+sudo usermod -aG video,audio $USER    # then log out and back in
+sudo systemctl isolate multi-user.target   # stops the desktop until the next reboot
+```
+
+**1a. Sound reaches the soundbar.**
+
+```sh
+aplay -l                                          # find the HDMI card and device
+speaker-test -D plughw:0,3 -c 2 -r 48000 -t wav   # replace 0,3; Ctrl-C to stop
+```
+
+Pass: you hear "front left", "front right". If silent, try the other HDMI devices.
+
+**1b. Cleaned sound only.** Use the card and device from 1a.
+
+```sh
+clear-my-ears stream game.mkv -o - | mpv --no-video --audio-device=alsa/plughw:0,3 -
+```
+
+Pass: the announcer is gone or faint and the crowd still sounds natural. Listen for the
+crowd thinning out while the announcer talks, and for leftover voice.
+
+**1c. Compare on and off.** While 1b plays, from a second SSH session:
+
+```sh
+pkill -USR1 -x clear-my-ears
+```
+
+Pass: the announcer comes back, then goes again on the next press, without a click.
+Note how long each change takes to be heard.
+
+**1d. Picture and sound.**
+
+```sh
+clear-my-ears stream game.mkv -o - | mpv --vo=drm --audio-device=alsa/plughw:0,3 -
+```
+
+Pass: smooth picture, sound in sync, no dropouts for a full game. If the picture
+stutters, `--vo=gpu --gpu-context=drm --hwdec=auto` uses the graphics chip instead.
+
+**1e. Speed.** `clear-my-ears stream game.mkv -o cleaned.mkv` ends with a line such as
+`6.5x real time`. Pass: 2x or better. Record the number to compare with the Pi.
+
+### Test 2: sound card alone
+
+Set the TV's optical output to PCM stereo. Connect TV optical out to the card's input,
+and the card's optical out to the soundbar's optical in. Find the card number with
+`arecord -l` and select the optical input (often "IEC958 In") in `alsamixer`, capture view.
+
+```sh
+arecord -D hw:1,0 -f S16_LE -r 48000 -c 2 -d 20 test.wav   # replace 1,0
+aplay -D hw:1,0 test.wav
+```
+
+Pass: the recording plays back cleanly through the soundbar.
+
+### Test 3: live loop
+
+```sh
+clear-my-ears devices
+clear-my-ears live --input "USB" --output "USB"   # names from the list
+```
+
+Pass, over a full game: no regular clicks, no overrun message on exit, and a lag that is
+not distracting. Regular clicks suggest the card is not following the TV's audio clock.
+Switch with the command in 1c; off is the low-delay passthrough. Note both delays
+printed at start-up, then try `--buffer low`.
+
+### Test 4: Raspberry Pi 5
+
+On 64-bit Raspberry Pi OS Lite, repeat 1e and then 3. Afterwards run
+`vcgencmd get_throttled`. Pass: 2x real time or better, and `throttled=0x0`.
 
 ## What has been verified
 
