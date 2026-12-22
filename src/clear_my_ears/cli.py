@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     _engine_args(s)
     s.set_defaults(func=_stream)
 
-    l = sub.add_parser("live", help="sound card in, sound card out (TV audio loop)")
+    l = sub.add_parser("live", help="sound card in, sound card out (TV audio loop); off = low-delay passthrough")
     l.add_argument("--input", help="capture device name or number (see `devices`)")
     l.add_argument("--output", help="playback device name or number")
     l.add_argument("--channels", type=int, default=2)

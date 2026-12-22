@@ -63,7 +63,11 @@ ffmpeg -f v4l2 -input_format mjpeg -i /dev/video0 -f alsa -i hw:1 \
 ## Controls
 
 - On/off while running: `pkill -USR1 -f clear-my-ears` (wire this to a button).
-  `--off` starts switched off. Off is a pure pass-through with the same delay.
+  `--off` starts switched off.
+- What off means: with `stream`, untouched sound at the same delay, so sync never
+  shifts. With `live`, a low-delay passthrough: samples are copied unchanged and
+  arrive 30 ms sooner than when cleaning. Both delays are printed at start-up;
+  what remains is mostly sound card buffering, which `--buffer low` reduces.
 - `--front`: surround sources whose announcer also bleeds into front left/right.
 - `--dual`: stereo sources whose announcer is not panned to the middle.
 
@@ -84,6 +88,8 @@ Automated tests (`pytest`) cover:
 - video packets copied bit-for-bit; cleaned audio within 1 ms of its original position
   (MP4, Matroska and transport-stream outputs)
 - pipe in / pipe out, the `--play` hand-off and the on/off switch
+- `live` passthrough returns the input samples unchanged and without the engine's
+  delay, and switching does not click (simulated; not yet run on a sound card)
 
 Not yet tried on real equipment: playback on a TV (`--play`), the `live` sound
 card loop, and the capture-card recipe. The test mixes use a studio voice over
