@@ -30,7 +30,7 @@ class Switch:
 def _engine_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--off", action="store_true", help="start with removal switched off (SIGUSR1 toggles)")
     p.add_argument("--front", action="store_true", help="surround sources: also clean the front left/right pair")
-    p.add_argument("--dual", action="store_true", help="stereo: clean left and right separately (off-centre commentary)")
+    p.add_argument("--dual", action="store_true", help="stereo: clean left and right separately (off-center commentary)")
     p.add_argument("--threads", type=int, default=1, help="CPU threads per model instance (default 1)")
 
 

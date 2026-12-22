@@ -32,12 +32,12 @@ def plan_buses(channel_names: Sequence[str], front: bool = False, dual: bool = F
     Each bus is a group of channels whose average is searched for speech; whatever
     is found is subtracted from every channel in the group.
 
-    * A centre channel carries broadcast commentary, so surround sources only have
-      the centre processed (`front=True` also treats the front pair, for broadcasts
+    * A center channel carries broadcast commentary, so surround sources only have
+      the center processed (`front=True` also treats the front pair, for broadcasts
       that bleed the announcer into left/right).
     * Stereo sources have the announcer panned to the middle, so the pair is
       processed as one bus: the stereo image of everything else is untouched.
-      `dual=True` treats left and right separately, for off-centre commentary.
+      `dual=True` treats left and right separately, for off-center commentary.
     """
     names = [n.upper() for n in channel_names]
     pair = ("FL" in names and "FR" in names) and (names.index("FL"), names.index("FR"))

@@ -15,7 +15,7 @@ nothing.
 
 | Source audio | What is searched for commentary | What is never touched |
 |---|---|---|
-| Surround (5.1, 7.1) | centre channel | left/right, surrounds, LFE |
+| Surround (5.1, 7.1) | center channel | left/right, surrounds, LFE |
 | Stereo | the middle (L+R) | the stereo difference (L-R) |
 | Mono | the channel | - |
 
@@ -44,7 +44,7 @@ clear-my-ears stream game.mkv -o game-no-commentary.mkv
 ```
 
 **2. TV audio loop** (works with every source, including apps on the TV, cable
-boxes and streaming sticks). The TV shows the picture; its optical or analogue
+boxes and streaming sticks). The TV shows the picture; its optical or analog
 audio output goes into the box, and the box feeds the speakers or soundbar.
 
 ```sh
@@ -82,7 +82,7 @@ Any small Linux PC with HDMI out. On the x86 machine this was developed on, the
 engine uses about 9% of one core per stereo or 5.1 feed, so an Intel N100-class
 mini PC has ample headroom. It has not been timed on a Raspberry Pi yet. For
 hookup 2 add a USB audio interface with the inputs and outputs your TV and
-speakers use (optical or analogue).
+speakers use (optical or analog).
 
 ## Hardware tests
 

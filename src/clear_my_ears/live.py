@@ -1,7 +1,7 @@
 """Audio-loop path: sound card in, commentary removed, sound card out.
 
 This is the hookup where the TV keeps the picture and only its audio output
-(optical, ARC extractor or analogue) passes through the box on its way to the
+(optical, ARC extractor or analog) passes through the box on its way to the
 speakers. Nothing here touches video, so the added delay is what matters: about
 40 ms from the engine plus the sound card buffers.
 

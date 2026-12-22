@@ -67,7 +67,7 @@ def test_stereo_keeps_the_stereo_image(speech, crowd):
     assert split(out[:, 0], speech, crowd)[0] < -20
 
 
-def test_surround_only_touches_the_centre(speech, crowd):
+def test_surround_only_touches_the_center(speech, crowd):
     n = 480 * 300
     x = np.zeros((n, 6), dtype=np.float32)
     x[:, 0], x[:, 1] = crowd[:n], crowd[::-1][:n]

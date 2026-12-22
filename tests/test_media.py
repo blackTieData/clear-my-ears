@@ -110,8 +110,8 @@ def test_other_containers_keep_every_video_frame(clip, tmp_path, source, target)
     assert max(offsets) - min(offsets) < 0.002
 
 
-def test_surround_source_has_only_its_centre_cleaned(speech, crowd, tmp_path):
-    """A 5.1 WAV without channel labels: announcer in the centre, crowd everywhere else."""
+def test_surround_source_has_only_its_center_cleaned(speech, crowd, tmp_path):
+    """A 5.1 WAV without channel labels: announcer in the center, crowd everywhere else."""
     import wave
 
     n = 5 * RATE
@@ -130,8 +130,8 @@ def test_surround_source_has_only_its_centre_cleaned(speech, crowd, tmp_path):
     result, _ = audio_timeline(out)
     assert result.shape[1] == 6
     np.testing.assert_allclose(result[:n, [0, 1, 4, 5]], x[: len(result), [0, 1, 4, 5]], atol=2e-4)
-    centre_before, centre_after = np.sqrt(np.mean(x[:, 2] ** 2)), np.sqrt(np.mean(result[:, 2] ** 2))
-    assert 20 * np.log10(centre_after / centre_before) < -6  # the announcer dominated the centre
+    center_before, center_after = np.sqrt(np.mean(x[:, 2] ** 2)), np.sqrt(np.mean(result[:, 2] ** 2))
+    assert 20 * np.log10(center_after / center_before) < -6  # the announcer dominated the center
 
 
 def test_command_line_stream_to_file(clip, tmp_path):

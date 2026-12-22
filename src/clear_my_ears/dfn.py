@@ -2,7 +2,7 @@
 
 Feed it 10 ms hops of 48 kHz mono audio; it returns the model's estimate of the
 speech in that signal, delayed by `DELAY` samples. The signal processing around the
-network (windowing, band features, normalisation, deep filtering) follows the
+network (windowing, band features, normalization, deep filtering) follows the
 reference implementation, restated for one frame per call.
 """
 
