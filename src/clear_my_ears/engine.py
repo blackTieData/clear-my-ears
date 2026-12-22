@@ -72,7 +72,7 @@ class Engine:
             raise ValueError(f"{channels} channels but {len(channel_names)} channel names")
         self.channels = channels
         self.buses = plan_buses(channel_names, front=front, dual=dual)
-        self._estimators = [SpeechEstimator(model_dir, threads=threads) for _ in self.buses]
+        self._estimators = [SpeechEstimator(model_dir, threads=threads, smooth=True) for _ in self.buses]
         self._pending = np.zeros((0, channels), dtype=np.float32)
         self._history = np.zeros((DELAY, channels), dtype=np.float32)
         self._gain = 1.0  # how much of the commentary estimate is being removed right now

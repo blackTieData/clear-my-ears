@@ -8,8 +8,10 @@ the cleaned audio is rejoined in sync.
 
 A small speech model (DeepFilterNet3, 48 kHz, runs on CPU) listens to the part of
 the mix where broadcast commentary lives and estimates the announcer's voice.
-That estimate is subtracted from the original, so anything the model does not
-call speech is left bit-for-bit alone.
+That estimate is subtracted from the original. While the announcer is talking, the
+gaps this leaves in the crowd are filled with matching noise and sudden bursts are
+softened, so the background stays even. When nobody is talking, that smoothing does
+nothing.
 
 | Source audio | What is searched for commentary | What is never touched |
 |---|---|---|

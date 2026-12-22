@@ -14,6 +14,7 @@ import numpy as np
 import onnxruntime as ort
 
 from . import model as _model
+from .smooth import Smoother
 
 SR = 48000
 FFT = 960
@@ -76,7 +77,7 @@ class SpeechEstimator:
     hop = HOP
     delay = DELAY
 
-    def __init__(self, model_dir: Path | None = None, threads: int = 1, min_lsnr_db: float = -15.0):
+    def __init__(self, model_dir: Path | None = None, threads: int = 1, min_lsnr_db: float = -15.0, smooth: bool = False):
         model_dir = _model.ensure(model_dir)
         self._enc = _session(model_dir / "enc.onnx", threads)
         self._erb_dec = _session(model_dir / "erb_dec.onnx", threads)
@@ -94,6 +95,7 @@ class SpeechEstimator:
         self._band_of_bin = np.repeat(np.arange(NB_ERB), widths)
         self._band_start = np.concatenate(([0], np.cumsum(widths)[:-1]))
         self._band_size = widths.astype(np.float32)
+        self.smooth = smooth  # shape the estimate so that subtracting it leaves an even background
         self.lsnr_db = 0.0
         self.reset()
 
@@ -111,6 +113,7 @@ class SpeechEstimator:
             key: {n: np.zeros((1, 1, 256), dtype=np.float32) for n in names}
             for key, names in self._state_names.items()
         }
+        self._smoother = Smoother(self._band_start, self._band_size) if self.smooth else None
         self._frames = 0
 
     # -- signal processing ---------------------------------------------------
@@ -172,17 +175,19 @@ class SpeechEstimator:
 
         self._frames += 1
         self.lsnr_db = float(enc["lsnr"].reshape(-1)[0])
-        if self._frames <= LOOKAHEAD or self.lsnr_db < self.min_lsnr_db:
-            # Nothing to say yet, or the model sees no speech in this frame.
-            return self._synthesis(np.zeros(BINS, dtype=np.complex64))
-
         # The frame being produced sits in the middle of the history: two frames of
         # past and two of future context on either side.
         target = self._spec[DF_ORDER - 1 - LOOKAHEAD]
-        speech = target * mask.reshape(NB_ERB)[self._band_of_bin]
-        c = coefs.reshape(NB_DF, DF_ORDER, 2)
-        c = c[..., 0] + 1j * c[..., 1]
-        speech[:NB_DF] = np.einsum("kf,fk->f", self._spec[:, :NB_DF], c)
+        if self._frames <= LOOKAHEAD or self.lsnr_db < self.min_lsnr_db:
+            # Nothing to say yet, or the model sees no speech in this frame.
+            speech = np.zeros(BINS, dtype=np.complex64)
+        else:
+            speech = target * mask.reshape(NB_ERB)[self._band_of_bin]
+            c = coefs.reshape(NB_DF, DF_ORDER, 2)
+            c = c[..., 0] + 1j * c[..., 1]
+            speech[:NB_DF] = np.einsum("kf,fk->f", self._spec[:, :NB_DF], c)
+        if self._smoother:
+            speech = self._smoother(target, speech)
         return self._synthesis(speech.astype(np.complex64))
 
     def process(self, x: np.ndarray) -> np.ndarray:
