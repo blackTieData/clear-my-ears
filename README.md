@@ -28,7 +28,10 @@ sudo apt install libportaudio2  # only for `live`
 clear-my-ears fetch-model       # optional: otherwise fetched on first run (8 MB)
 ```
 
-## Three ways to hook it up
+## Ways to hook it up
+
+**0. The box's own sound output** (anything it plays, copy-protected or not: browser,
+apps). Plug it into the TV over HDMI and run `clear-my-ears desktop`. See test 1 below.
 
 **1. The box plays the stream** (game available as a stream URL or file). The
 simplest setup: plug the box into the TV over HDMI.
@@ -66,7 +69,7 @@ ffmpeg -f v4l2 -input_format mjpeg -i /dev/video0 -f alsa -i hw:1 \
   `--off` starts switched off.
 - What off means: with `stream`, untouched sound at the same delay, so sync never
   shifts. With `live`, a low-delay passthrough: samples are copied unchanged and
-  arrive 30 ms sooner than when cleaning. Both delays are printed at start-up;
+  arrive 30 ms sooner than when cleaning. `desktop` works like `live`. Both delays are printed at start-up;
   what remains is mostly sound card buffering, which `--buffer low` reduces.
 - `--front`: surround sources whose announcer also bleeds into front left/right.
 - `--dual`: stereo sources whose announcer is not panned to the middle.
@@ -86,69 +89,48 @@ run over SSH. Write results down as you go (date, device, pass/fail, notes).
 
 | # | Test | Extra equipment | Result |
 |---|---|---|---|
-| 1 | Mini PC plays the game itself | none | not run |
+| 1 | Clean whatever the mini PC plays | none | not run |
 | 2 | Optical in and out, sound card alone | USB sound card with optical in/out | not run |
 | 3 | Live audio loop from the TV | same as 2 | not run |
 | 4 | Repeat on a Raspberry Pi 5 | Pi 5, power supply, cooler, SD card | not run |
 
-### Test 1: mini PC plays the game
+### Test 1: whatever the mini PC plays
 
-The mini PC is the source, so there is nothing to capture. Use a recorded game or a
-stream URL that plays without copy protection; `game.mkv` below stands for either.
+The program becomes the mini PC's sound output. A browser or app decrypts and plays the
+game as usual; its sound is cleaned on the way to HDMI. Protected and unprotected
+sources both work, because only finished sound is processed and video is not touched.
 
-**Connect.** Either works:
-
-- Mini PC HDMI to a spare TV input, with the soundbar connected to the TV as usual.
-  Start here: it does not depend on which ports the soundbar has.
-- Mini PC HDMI to the soundbar's **HDMI IN**. A port marked ARC, eARC, "TV" or
-  "HDMI OUT" takes sound from a TV and will not accept the mini PC.
-
-**Prepare.** `sudo apt install mpv alsa-utils`. Showing video without a desktop needs
-the desktop stopped and your user in the `video` and `audio` groups:
+Connect the mini PC's HDMI to a spare TV input, log in to its desktop, and check that
+an ordinary video has sound. Then run this as the same user, at the mini PC or over SSH:
 
 ```sh
-sudo usermod -aG video,audio $USER    # then log out and back in
-sudo systemctl isolate multi-user.target   # stops the desktop until the next reboot
+sudo apt install pulseaudio-utils
+clear-my-ears desktop --list    # the real outputs
+clear-my-ears desktop           # clean what goes to the current output; Ctrl-C to stop
 ```
 
-**1a. Sound reaches the soundbar.**
-
-```sh
-aplay -l                                          # find the HDMI card and device
-speaker-test -D plughw:0,3 -c 2 -r 48000 -t wav   # replace 0,3; Ctrl-C to stop
-```
-
-Pass: you hear "front left", "front right". If silent, try the other HDMI devices.
-
-**1b. Cleaned sound only.** Use the card and device from 1a.
-
-```sh
-clear-my-ears stream game.mkv -o - | mpv --no-video --audio-device=alsa/plughw:0,3 -
-```
-
-Pass: the announcer is gone or faint and the crowd still sounds natural. Listen for the
-crowd thinning out while the announcer talks, and for leftover voice.
-
-**1c. Compare on and off.** While 1b plays, from a second SSH session:
+Play a game in the browser. From another terminal, switch cleaning off and on:
 
 ```sh
 pkill -USR1 -x clear-my-ears
 ```
 
-Pass: the announcer comes back, then goes again on the next press, without a click.
-Note how long each change takes to be heard.
+| Step | Pass |
+|---|---|
+| 1a. Unprotected video (YouTube game) | announcer gone or faint, crowd natural |
+| 1b. Game from a subscription service | same as 1a |
+| 1c. Switch off and on | no click; announcer returns, then goes |
+| 1d. Full game | no dropouts, lag not distracting |
+| 1e. Stop with Ctrl-C | sound returns to normal |
 
-**1d. Picture and sound.**
+- Dropouts: try `--latency 60`. Too much lag: try `--latency 15`.
+- Wrong output: pass a name from `--list` with `--output`.
+- Turning the TV off can make the HDMI output disappear; the program then stops.
+- Stereo only. Some services limit picture quality on Linux or do not support it; use
+  test 3 for those.
 
-```sh
-clear-my-ears stream game.mkv -o - | mpv --vo=drm --audio-device=alsa/plughw:0,3 -
-```
-
-Pass: smooth picture, sound in sync, no dropouts for a full game. If the picture
-stutters, `--vo=gpu --gpu-context=drm --hwdec=auto` uses the graphics chip instead.
-
-**1e. Speed.** `clear-my-ears stream game.mkv -o cleaned.mkv` ends with a line such as
-`6.5x real time`. Pass: 2x or better. Record the number to compare with the Pi.
+**Speed.** `clear-my-ears stream game.mkv -o cleaned.mkv` on any recording ends with a
+line such as `6.5x real time`. Pass: 2x or better.
 
 ### Test 2: sound card alone
 
@@ -172,12 +154,12 @@ clear-my-ears live --input "USB" --output "USB"   # names from the list
 
 Pass, over a full game: no regular clicks, no overrun message on exit, and a lag that is
 not distracting. Regular clicks suggest the card is not following the TV's audio clock.
-Switch with the command in 1c; off is the low-delay passthrough. Note both delays
+Switch with the command in test 1; off is the low-delay passthrough. Note both delays
 printed at start-up, then try `--buffer low`.
 
 ### Test 4: Raspberry Pi 5
 
-On 64-bit Raspberry Pi OS Lite, repeat 1e and then 3. Afterwards run
+On 64-bit Raspberry Pi OS Lite, repeat the speed check in test 1 and then test 3. Afterwards run
 `vcgencmd get_throttled`. Pass: 2x real time or better, and `throttled=0x0`.
 
 ## What has been verified
@@ -188,6 +170,9 @@ Automated tests (`pytest`) cover:
 - commentary reduced by more than 20 dB and crowd level kept within 4 dB on test mixes
 - video packets copied bit-for-bit; cleaned audio within 1 ms of its original position
   (MP4, Matroska and transport-stream outputs)
+- `desktop` tried on real PipeWire and PulseAudio servers with a virtual output in
+  place of HDMI: added delay about 90 ms cleaning, 60 ms passthrough (PipeWire); not yet
+  run with a browser or a real HDMI output
 - pipe in / pipe out, the `--play` hand-off and the on/off switch
 - `live` passthrough returns the input samples unchanged and without the engine's
   delay, and switching does not click (simulated; not yet run on a sound card)

@@ -105,6 +105,23 @@ def _live(args) -> int:
     return 0
 
 
+def _desktop(args) -> int:
+    from . import desktop
+
+    if args.list:
+        print("\n".join(desktop.outputs()))
+        return 0
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # a plain `kill` also restores the sound setup
+    desktop.run(
+        args.output,
+        latency_ms=args.latency,
+        is_enabled=Switch(not args.off),
+        dual=args.dual,
+        threads=args.threads,
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="clear-my-ears", description="Remove sports commentary, keep the crowd.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -129,6 +146,13 @@ def main(argv: list[str] | None = None) -> int:
     l.add_argument("--buffer", default="high", help='sound card buffering: "low", "high" or seconds (default high)')
     _engine_args(l)
     l.set_defaults(func=_live)
+
+    k = sub.add_parser("desktop", help="clean everything this computer plays (browser, apps); off = low-delay passthrough")
+    k.add_argument("--output", help="real sound output to send to (default: the current one; see --list)")
+    k.add_argument("--list", action="store_true", help="list sound outputs and exit")
+    k.add_argument("--latency", type=int, default=30, metavar="MS", help="buffering on each side (default 30)")
+    _engine_args(k)
+    k.set_defaults(func=_desktop)
 
     d = sub.add_parser("devices", help="list sound cards")
     d.set_defaults(func=lambda a: print(__import__("clear_my_ears.live", fromlist=["x"]).list_devices()) or 0)
